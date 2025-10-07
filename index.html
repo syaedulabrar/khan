@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="style.css" />
+  <title>Pokemon Magazine</title>
+</head>
+
+<body>
+  <div class="flipbook">
+    <div class="hard">My Pokemon Gallery <small>~ HankTheTank</small></div>
+    <div class="hard"></div>
+    <div>
+      <small>Lets Look At Some Amazing Pokemon ❤️</small>
+      <small>Gotta Catch 'Em All</small>
+    </div>
+    <div>
+      <img src="images/img-1.png" alt="" />
+      <small> Charmandar </small>
+    </div>
+    <div>
+      <img src="images/img-2.png" alt="" />
+      <small> Arbok </small>
+    </div>
+    <div>
+      <img src="images/img-3.png" alt="" />
+      <small> Pikachu </small>
+    </div>
+    <div>
+      <img src="images/img-4.png" alt="" />
+      <small> Mew </small>
+    </div>
+    <div>
+      <img src="images/img-5.png" alt="" />
+      <small> Darkrai </small>
+    </div>
+    <div class="hard"></div>
+    <div class="hard">Thank You <small>~ HankTheTank</small></div>
+  </div>
+
+  <!-- Mobile fallback navigation (hidden by default) -->
+  <div class="fb-nav" aria-hidden="true" style="display:none;">
+    <button id="fb-prev" class="fb-btn">Prev</button>
+    <span id="fb-counter" class="fb-counter"></span>
+    <button id="fb-next" class="fb-btn">Next</button>
+  </div>
+
+  <script src="jquery.js"></script>
+  <script src="turn.js"></script>
+  <script>
+    // Initialize turn.js responsively so the flipbook fills the viewport
+    function initFlipbook() {
+      var $fb = $(".flipbook");
+
+      // Destroy existing instance if present
+      try {
+        if ($fb.data('turn')) {
+          $fb.turn('destroy').removeData('turn');
+        }
+      } catch (e) {
+        // ignore
+      }
+
+      // Calculate a good width/height for the book while covering the viewport
+      var vw = $(window).width();
+      var vh = $(window).height();
+
+      // Read the CSS variable --flip-gap from the .flipbook element (fallback to 18px)
+      var gap = 18; // default px
+      try {
+        var cs = getComputedStyle($fb.get(0));
+        var gapVal = cs.getPropertyValue('--flip-gap');
+        if (gapVal) {
+          gap = parseFloat(gapVal);
+          if (isNaN(gap)) gap = 18;
+        }
+      } catch (e) {
+        // ignore and use default
+      }
+
+      // Subtract the gap from both sides (left+right or top+bottom)
+      var bookW = Math.max(100, vw - gap * 2);
+      var bookH = Math.max(100, vh - gap * 2);
+
+      $fb.css({ width: bookW + 'px', height: bookH + 'px' });
+
+      // Choose single-page on small screens, double-page on larger screens
+        var displayMode = (vw <= 720) ? 'single' : 'double';
+
+        try {
+          $fb.turn({
+            width: bookW,
+            height: bookH,
+            autoCenter: true,
+            display: displayMode,
+            duration: 600
+          });
+
+          // If on mobile and turn.js didn't initialize properly, fall back
+          if (displayMode === 'single' && !$fb.data('turn')) {
+            throw new Error('turn not ready');
+          }
+          // Hide fallback nav if present
+          $('.fb-nav').hide();
+
+        } catch (e) {
+          // Fallback: show one page at a time using simple DOM show/hide + nav
+          showSinglePageFallback($fb);
+        }
+    }
+
+      // Fallback implementation: show one child (page) at a time and wire Prev/Next
+      function showSinglePageFallback($fb) {
+        var $children = $fb.children();
+        var total = $children.length;
+        // Start at the first child that contains an image (skip covers)
+        var idx = 0;
+        for (var i = 0; i < total; i++) {
+          if ($children.eq(i).find('img').length > 0) { idx = i; break; }
+        }
+
+        function showIndex(i) {
+          $children.hide().attr('aria-hidden', 'true');
+          var $cur = $children.eq(i);
+          $cur.show().attr('aria-hidden', 'false');
+          $('#fb-counter').text((i + 1) + ' / ' + total);
+        }
+
+        // Initially hide all children, then show the chosen index
+        $children.hide().attr('aria-hidden', 'true');
+        showIndex(idx);
+
+        $('#fb-prev').off('click').on('click', function() {
+          idx = Math.max(0, idx - 1);
+          showIndex(idx);
+        });
+
+        $('#fb-next').off('click').on('click', function() {
+          idx = Math.min(total - 1, idx + 1);
+          showIndex(idx);
+        });
+
+        $('.fb-nav').show();
+      }
+
+    $(function() {
+      initFlipbook();
+      // Re-init on resize with debounce
+      var resizeTimer;
+      $(window).on('resize', function() {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(initFlipbook, 150);
+      });
+    });
+  </script>
+</body>
+
+</html>
